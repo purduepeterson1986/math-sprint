@@ -76,7 +76,7 @@
       const w = write(tree);
       const c = count(tree);
       if (w.s.length > (cfg.maxLen || 99)) continue;
-      if (Math.max(...splitLines(w.s).map((line) => line.length)) > 14) continue;   // must fit a card
+      if (Math.max(...splitLines(w.s, cfg.split).map((line) => line.length)) > cfg.maxLine) continue;   // must fit the level's font size
       if (w.depth > (cfg.maxDepth === undefined ? 1 : cfg.maxDepth)) continue;
       if (w.groups > 2) continue;
       if (c.unit && !cfg.allowUnit) continue;
@@ -90,39 +90,56 @@
   const LEVELS = [
     {
       id: 'l1', name: 'Level 1', label: 'Add & subtract', symbol: '+ −', example: '9 + 4   or   15 − 7',
-      make: (v) => make(v, { n: [1], ops: ['+', '−'], sub: (x) => [1, 20 - x], maxLeaf: 20 })
+      split: 99, maxLine: 7,
+      make(v) { return make(v, { n: [1], ops: ['+', '−'], sub: (x) => [1, 20 - x], maxLeaf: 20, split: this.split, maxLine: this.maxLine }); }
     },
     {
       id: 'l2', name: 'Level 2', label: 'Bigger numbers', symbol: '+ − +', example: '63 − 48   or   14 + 16 − 21',
-      make: (v) => coin()
-        ? make(v, { n: [1], ops: ['−'], sub: () => [11, 70], maxLeaf: 99 })
-        : make(v, { n: [2], ops: ['+', '−'], sub: () => [3, 25], maxLeaf: 60, maxDepth: 0, ok: (c) => c['−'] >= 1 })
+      split: 7, maxLine: 7,
+      make(v) {
+        return coin()
+          ? make(v, { n: [1], ops: ['−'], sub: () => [11, 70], maxLeaf: 99, split: this.split, maxLine: this.maxLine })
+          : make(v, { n: [2], ops: ['+', '−'], sub: () => [3, 25], maxLeaf: 60, maxDepth: 0, ok: (c) => c['−'] >= 1, split: this.split, maxLine: this.maxLine });
+      }
     },
     {
       id: 'l3', name: 'Level 3', label: 'Multiply & divide', symbol: '× ÷', example: '3 × 4   or   56 ÷ 8',
-      make: (v) => make(v, { n: [1], ops: ['×', '÷'], divMax: 12, maxDividend: 144, maxLeaf: 144, allowUnit: true })
+      split: 99, maxLine: 8,
+      make(v) { return make(v, { n: [1], ops: ['×', '÷'], divMax: 12, maxDividend: 144, maxLeaf: 144, allowUnit: true, split: this.split, maxLine: this.maxLine }); }
     },
     {
       id: 'l4', name: 'Level 4', label: 'Two steps', symbol: '( )', example: '2 × 5 + 4   or   (9 + 6) ÷ 3',
-      make: (v) => make(v, {
-        n: [2], ops: all, sub: () => [2, 15], divMax: 9, maxDividend: 99, maxLeaf: 99,
-        ok: (c) => c['×'] + c['÷'] >= 1
-      })
+      split: 7, maxLine: 9,
+      make(v) {
+        return make(v, {
+          n: [2], ops: all, sub: () => [2, 15], divMax: 9, maxDividend: 99, maxLeaf: 99, split: this.split, maxLine: this.maxLine,
+          ok: (c) => c['×'] + c['÷'] >= 1
+        });
+      }
     },
     {
       id: 'l5', name: 'Level 5', label: 'Many steps', symbol: '÷ ( )', example: '(36 ÷ 4 + 5) × 2 − 12',
-      make: (v) => make(v, {
-        n: [3, 4], ops: all, sub: () => [2, 15], divMax: 9, maxDividend: 144, maxLeaf: 99, maxLen: 22,
-        ok: (c) => c['÷'] >= 1 && c['×'] + c['÷'] >= 2 && c['+'] + c['−'] >= 1
-      })
+      split: 7, maxLine: 12,
+      make(v) {
+        return make(v, {
+          n: [3, 4], ops: all, sub: () => [2, 15], divMax: 9, maxDividend: 144, maxLeaf: 99, maxLen: 22, split: this.split, maxLine: this.maxLine,
+          ok: (c) => c['÷'] >= 1 && c['×'] + c['÷'] >= 2 && c['+'] + c['−'] >= 1
+        });
+      }
     }
   ];
 
-  /* Long equations are shown on two lines. The break goes before a + or − that is outside any
+  /* Every card on a level uses the same text size: the largest that fits the level's longest
+     allowed line (`maxLine`). The size is a fraction of the card's width. Levels that put long
+     equations on two lines are capped so both lines fit the card's height. */
+  // A character is about half as wide as the text is tall; short lines are mostly digits, which are wider.
+  LEVELS.forEach((l) => { l.size = Math.min(l.split < 99 ? 0.2 : 0.3, 0.95 / (l.maxLine * (l.maxLine <= 8 ? 0.55 : 0.5))); });
+
+  /* Equations longer than the level's `split` length are shown on two lines. The break goes before a + or − that is outside any
      brackets, so the two lines never suggest the wrong order of operations; only an equation
      with no such + or − is broken before a × or ÷. */
-  function splitLines(s) {
-    if (s.length <= 11) return [s];
+  function splitLines(s, split) {
+    if (s.length <= split) return [s];
     const tokens = s.split(' ');
     let depth = 0, best = null;
     for (let i = 0; i < tokens.length; i++) {
@@ -143,7 +160,7 @@
     const out = [];
     for (let v = 1; v <= cards; v++) {
       const text = level.make(v);
-      out.push({ value: v, text, lines: splitLines(text) });
+      out.push({ value: v, text, lines: splitLines(text, level.split) });
     }
     return shuffle(out);
   }

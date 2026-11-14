@@ -323,9 +323,8 @@
   }
 
   function faceHTML(c) {
-    // Shrink long equations so they always fit the card width.
-    const longest = Math.max(...c.lines.map((s) => s.length));
-    const size = Math.min(c.lines.length > 1 ? 0.2 : 0.3, 0.95 / (longest * 0.55)).toFixed(3);
+    // One text size for every card on the level (set in math.js).
+    const size = levelById(settings.level).size.toFixed(3);
     return '<span class="expr" style="font-size:calc(var(--cs) * ' + size + ')">' +
       c.lines.map((s) => '<span>' + esc(s) + '</span>').join('') + '</span>';
   }
