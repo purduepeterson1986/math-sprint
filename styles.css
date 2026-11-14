@@ -149,6 +149,9 @@ h1, h2, p { margin: 0; }
   font-weight: 800; font-size: 1.05rem; color: var(--ink-dim);
   transition: background .2s ease, color .2s ease;
 }
+.seg.wide { padding: 0 16px; font-size: .95rem; }
+#panel-cards .panel-head { margin-bottom: 0; }
+#panel-cards .hint { margin-top: 12px; }
 .seg.selected { background: var(--gold); color: #2a1a00; box-shadow: 0 4px 12px rgba(240, 170, 40, .35); }
 
 .names { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
@@ -400,6 +403,8 @@ h1, h2, p { margin: 0; }
   .math-sym { font-size: 1.5rem; }
 }
 @media (max-width: 480px) {
+  #card-mode { width: 100%; }
+  .seg.wide { flex: 1; padding: 6px 8px; font-size: .85rem; line-height: 1.15; }
   .levels { grid-template-columns: repeat(3, 1fr); }
   .tile { padding: 10px; }
 }

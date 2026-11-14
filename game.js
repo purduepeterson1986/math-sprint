@@ -10,7 +10,7 @@
   const STORE_KEY = 'math-sprint-settings-v1';
 
   /* ---------- settings ---------- */
-  const settings = { players: 1, names: ['', '', '', ''], level: 'l1', sound: true, best: {} };
+  const settings = { players: 1, names: ['', '', '', ''], level: 'l1', sameCards: false, sound: true, best: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (saved && typeof saved === 'object') {
@@ -18,6 +18,7 @@
       if (Array.isArray(saved.names)) saved.names.slice(0, 4).forEach((n, i) => { settings.names[i] = String(n || '').slice(0, 14); });
       if (MATH.LEVELS.some((l) => l.id === saved.level)) settings.level = saved.level;
       if (typeof saved.sound === 'boolean') settings.sound = saved.sound;
+      if (typeof saved.sameCards === 'boolean') settings.sameCards = saved.sameCards;
       if (saved.best && typeof saved.best === 'object') {
         MATH.LEVELS.forEach((l) => { if (Number.isFinite(saved.best[l.id]) && saved.best[l.id] > 0) settings.best[l.id] = saved.best[l.id]; });
       }
@@ -86,6 +87,8 @@
   const elNames = $('#names');
   const elLevels = $('#levels');
   const elSummary = $('#summary');
+  const elCardMode = $('#card-mode');
+  const elCardPanel = $('#panel-cards');
 
   function buildSetup() {
     elCount.innerHTML = [1, 2, 3, 4].map((n) =>
@@ -103,6 +106,16 @@
       '<span class="check">✓</span><span class="math-sym">' + l.symbol + '</span>' +
       '<span><span class="tile-name">' + l.name + '</span><br><span class="tile-sub">' + l.label + '</span></span>' +
       '</button>').join('');
+
+    elCardMode.innerHTML =
+      '<button type="button" class="seg wide" role="radio" data-same="0">New cards each turn</button>' +
+      '<button type="button" class="seg wide" role="radio" data-same="1">Same cards for everyone</button>';
+    elCardMode.addEventListener('click', (e) => {
+      const b = e.target.closest('.seg');
+      if (!b) return;
+      settings.sameCards = b.dataset.same === '1';
+      Sound.flip(); refreshSetup(); save();
+    });
 
     elCount.addEventListener('click', (e) => {
       const b = e.target.closest('.seg');
@@ -152,10 +165,21 @@
       const on = b.dataset.level === settings.level;
       b.classList.toggle('selected', on); b.setAttribute('aria-checked', on);
     });
+    // The choice of cards only matters when there is more than one player.
+    const multi = settings.players > 1;
+    const same = multi && settings.sameCards;
+    elCardPanel.hidden = !multi;
+    elCardMode.querySelectorAll('.seg').forEach((b) => {
+      const on = (b.dataset.same === '1') === settings.sameCards;
+      b.classList.toggle('selected', on); b.setAttribute('aria-checked', on);
+    });
+    $('#card-hint').textContent = settings.sameCards
+      ? 'Every player gets exactly the same equations in the same places. Players who are waiting should look away.'
+      : 'Each player gets a new set of equations at the same level, so watching an earlier turn gives nothing away.';
     const l = levelById(settings.level);
     const best = settings.best[l.id];
     $('#level-hint').textContent = 'Example cards: ' + l.example + '.' + (best ? ' Best time on this level: ' + fmt(best, 2) + '.' : '');
-    elSummary.innerHTML = '<b>' + plural(settings.players, 'player') + '</b> · <b>' + l.name + '</b> (' + l.label + ') · 16 cards';
+    elSummary.innerHTML = '<b>' + plural(settings.players, 'player') + '</b> · <b>' + l.name + '</b> (' + l.label + ') · ' + (same ? 'same cards for everyone' : multi ? 'new cards each turn' : '16 cards');
   }
 
   /* ============================================================
@@ -173,6 +197,7 @@
   let turnPos = 0;      // position in `order`
   let current = 0;      // index of the player whose turn it is
   let deck = [];
+  let sharedDeck = null; // the one set of cards every player gets when the Cards setting is Same cards for everyone
   let cardEls = [];
   let next = 1;         // the answer the player must tap next
   let misses = 0;
@@ -215,6 +240,7 @@
     }));
     order = players.map((_, i) => (i + startIndex) % players.length);
     turnPos = 0;
+    sharedDeck = settings.sameCards && players.length > 1 ? MATH.generate(settings.level, CARDS) : null;
     const l = levelById(settings.level);
     $('#level-label').textContent = l.name + ' · ' + l.label;
     renderPlayers();
@@ -224,7 +250,7 @@
 
   function beginTurn() {
     current = order[turnPos];
-    deck = MATH.generate(settings.level, CARDS);
+    deck = sharedDeck ? sharedDeck.map((c) => Object.assign({}, c)) : MATH.generate(settings.level, CARDS);
     deck.forEach((c) => { c.done = false; });
     next = 1; misses = 0; paused = false;
     clock.reset();

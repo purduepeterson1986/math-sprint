@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Math Sprint">
   <!-- When any file below changes, change the ?v= tag on all three so browsers fetch the new copies. -->
-  <link rel="stylesheet" href="styles.css?v=2026-11-14b">
+  <link rel="stylesheet" href="styles.css?v=2026-11-14c">
 </head>
 <body>
   <div class="backdrop" aria-hidden="true"></div>
@@ -34,7 +34,15 @@
           <div class="segmented" id="player-count" role="radiogroup" aria-label="Number of players"></div>
         </div>
         <div class="names" id="names"></div>
-        <p class="hint">Names are optional. Players take turns, and each gets a new set of equations.</p>
+        <p class="hint">Names are optional. Players take turns.</p>
+      </section>
+
+      <section class="panel" id="panel-cards" aria-labelledby="h-cards" hidden>
+        <div class="panel-head">
+          <h2 id="h-cards">Cards</h2>
+          <div class="segmented" id="card-mode" role="radiogroup" aria-label="Cards for each player"></div>
+        </div>
+        <p class="hint" id="card-hint"></p>
       </section>
 
       <section class="panel" aria-labelledby="h-level">
@@ -85,7 +93,7 @@
   </div>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
-  <script src="math.js?v=2026-11-14b"></script>
-  <script src="game.js?v=2026-11-14b"></script>
+  <script src="math.js?v=2026-11-14c"></script>
+  <script src="game.js?v=2026-11-14c"></script>
 </body>
 </html>

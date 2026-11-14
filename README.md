@@ -13,7 +13,12 @@ A timed math card game for 1 to 4 players, played in any web browser with a mous
 5. A correct card flips back over. A wrong tap adds 5 seconds to your time.
 6. When every player has had a turn, the shortest time wins.
 
-Every player gets a new set of equations at the same level, so watching an earlier turn doesn't give the answers away.
+## Cards for each player
+
+With two or more players, the **Cards** setting chooses what each player sees:
+
+- **New cards each turn:** every player gets a new set of equations at the same level, so watching an earlier turn doesn't give the answers away.
+- **Same cards for everyone:** every player gets exactly the same equations in the same places. Players who are waiting should look away.
 
 ## Math levels
 
