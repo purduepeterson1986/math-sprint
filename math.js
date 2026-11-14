@@ -94,12 +94,15 @@
       make(v) { return make(v, { n: [1], ops: ['+', '−'], sub: (x) => [1, 20 - x], maxLeaf: 20, split: this.split, maxLine: this.maxLine }); }
     },
     {
-      id: 'l2', name: 'Level 2', label: 'Bigger numbers', symbol: '+ − +', example: '63 − 48   or   14 + 16 − 21',
-      split: 7, maxLine: 7,
+      id: 'l2', name: 'Level 2', label: 'Bigger numbers', symbol: '+ −', example: '63 − 48   or   72 − 56',
+      split: 99, maxLine: 7,
       make(v) {
-        return coin()
-          ? make(v, { n: [1], ops: ['−'], sub: () => [11, 70], maxLeaf: 99, split: this.split, maxLine: this.maxLine })
-          : make(v, { n: [2], ops: ['+', '−'], sub: () => [3, 25], maxLeaf: 60, maxDepth: 0, ok: (c) => c['−'] >= 1, split: this.split, maxLine: this.maxLine });
+        // About a third of the cards add. An answer of 16 or less can't come from big numbers when adding,
+        // so the adding cards use small numbers and the subtracting cards use the bigger ones.
+        // 1 can't be made by adding two positive numbers, so the answer 1 always uses subtraction.
+        return v >= 2 && Math.random() < 1 / 3
+          ? make(v, { n: [1], ops: ['+'], maxLeaf: 16, split: this.split, maxLine: this.maxLine })
+          : make(v, { n: [1], ops: ['−'], sub: (x) => [10, 99 - x], maxLeaf: 99, split: this.split, maxLine: this.maxLine });
       }
     },
     {

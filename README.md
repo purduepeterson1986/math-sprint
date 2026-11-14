@@ -25,7 +25,7 @@ With two or more players, the **Cards** setting chooses what each player sees:
 | Level | Equations | Example |
 |---|---|---|
 | Level 1 | Add and subtract, numbers up to 20 | `9 + 4` |
-| Level 2 | Add and subtract with bigger numbers, or three numbers | `63 − 48`, `14 + 16 − 21` |
+| Level 2 | One add or subtract. Subtractions use bigger numbers | `63 − 48`, `72 − 56`, `9 + 7` |
 | Level 3 | Multiply and divide | `3 × 4`, `56 ÷ 8` |
 | Level 4 | Two steps, including brackets | `2 × 5 + 4`, `(9 + 6) ÷ 3` |
 | Level 5 | Three or four steps, always with division | `(36 − 5 × 3) ÷ 3` |
