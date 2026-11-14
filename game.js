@@ -10,7 +10,7 @@
   const STORE_KEY = 'math-sprint-settings-v1';
 
   /* ---------- settings ---------- */
-  const settings = { players: 1, names: ['', '', '', ''], level: 'l1', sameCards: false, sound: true, best: {} };
+  const settings = { players: 1, names: ['', '', '', ''], level: 'l1', sameCards: false, sound: true, best: {}, top: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (saved && typeof saved === 'object') {
@@ -19,12 +19,33 @@
       if (MATH.LEVELS.some((l) => l.id === saved.level)) settings.level = saved.level;
       if (typeof saved.sound === 'boolean') settings.sound = saved.sound;
       if (typeof saved.sameCards === 'boolean') settings.sameCards = saved.sameCards;
+      if (saved.top && typeof saved.top === 'object') {
+        MATH.LEVELS.forEach((l) => {
+          if (!Array.isArray(saved.top[l.id])) return;
+          settings.top[l.id] = saved.top[l.id]
+            .filter((e) => e && typeof e.n === 'string' && Number.isFinite(e.t) && e.t > 0)
+            .slice(0, 10)
+            .map((e) => ({ n: e.n.slice(0, 14), t: e.t, s: Number.isFinite(e.s) ? e.s : 0 }));
+        });
+      }
       if (saved.best && typeof saved.best === 'object') {
         MATH.LEVELS.forEach((l) => { if (Number.isFinite(saved.best[l.id]) && saved.best[l.id] > 0) settings.best[l.id] = saved.best[l.id]; });
       }
     }
   } catch (e) { /* storage unavailable: defaults are fine */ }
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } };
+
+  /* Keeps the ten fastest times for a level. Returns the 0-based place, or -1 if it didn't make the list. */
+  function recordTime(levelId, name, time, misses) {
+    const list = (settings.top[levelId] || []).slice();
+    let pos = list.findIndex((e) => time < e.t);
+    if (pos < 0) pos = list.length;
+    if (pos >= 10) return -1;
+    list.splice(pos, 0, { n: name, t: time, s: misses });
+    settings.top[levelId] = list.slice(0, 10);
+    save();
+    return pos;
+  }
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const levelById = (id) => MATH.LEVELS.find((l) => l.id === id);
@@ -89,6 +110,7 @@
   const elSummary = $('#summary');
   const elCardMode = $('#card-mode');
   const elCardPanel = $('#panel-cards');
+  const elTop = $('#top-list');
 
   function buildSetup() {
     elCount.innerHTML = [1, 2, 3, 4].map((n) =>
@@ -178,6 +200,12 @@
       : 'Each player gets a new set of equations at the same level, so watching an earlier turn gives nothing away.';
     const l = levelById(settings.level);
     const best = settings.best[l.id];
+    $('#top-title').textContent = 'Top ten · ' + l.name;
+    const top = settings.top[l.id] || [];
+    elTop.innerHTML = top.length
+      ? top.map((e, i) => '<li><span class="tpos">' + (i + 1) + '</span><span class="tname">' + esc(e.n) + '</span>' +
+        '<span class="ttime">' + fmt(e.t, 2) + '</span><span class="tmiss">' + (e.s ? plural(e.s, 'wrong tap') : 'no mistakes') + '</span></li>').join('')
+      : '<li class="empty">No times yet on this level. Be the first!</li>';
     $('#level-hint').textContent = 'Example cards: ' + l.example + '.' + (best ? ' Best time on this level: ' + fmt(best, 2) + '.' : '');
     elSummary.innerHTML = '<b>' + plural(settings.players, 'player') + '</b> · <b>' + l.name + '</b> (' + l.label + ') · ' + (same ? 'same cards for everyone' : multi ? 'new cards each turn' : '16 cards');
   }
@@ -236,7 +264,7 @@
     players = Array.from({ length: settings.players }, (_, i) => ({
       name: settings.names[i].trim() || 'Player ' + (i + 1),
       initial: initial(settings.names[i], i),
-      color: PLAYER_COLORS[i], time: null, misses: 0
+      color: PLAYER_COLORS[i], time: null, misses: 0, rank: -1
     }));
     order = players.map((_, i) => (i + startIndex) % players.length);
     turnPos = 0;
@@ -397,6 +425,7 @@
       c.done = true;
       el.classList.remove('flipped', 'miss');
       el.classList.add('done');
+      $('.card-back', el).dataset.ans = c.value;
       el.setAttribute('aria-label', 'Card ' + (i + 1) + ', done');
       Sound.step(next);
       next++;
@@ -422,6 +451,7 @@
     const p = players[current];
     p.time = Math.round(clock.elapsed() / 10) * 10;
     p.misses = misses;
+    p.rank = recordTime(settings.level, p.name, p.time, misses);
     phase = 'between';
     updatePlayers(current);
     updateProgress();
@@ -500,7 +530,8 @@
     let place = 0, prev = null;
     const rows = ranked.map((p, i) => {
       if (p.time !== prev) { place = i + 1; prev = p.time; }
-      const note = p.misses ? plural(p.misses, 'wrong tap') + ' · +' + p.misses * 5 + ' seconds' : 'No mistakes';
+      const note = (p.misses ? plural(p.misses, 'wrong tap') + ' · +' + p.misses * 5 + ' seconds' : 'No mistakes') +
+        (p.rank >= 0 ? ' · Top ten #' + (p.rank + 1) : '');
       return '<div class="rank' + (p.time === top ? ' win' : '') + '" style="--pc:' + p.color + '">' +
         '<span class="place">' + (solo ? '⏱' : ['🥇', '🥈', '🥉'][place - 1] || place) + '</span>' +
         '<span class="avatar">' + esc(p.initial) + '</span>' +
