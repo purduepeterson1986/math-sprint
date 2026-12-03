@@ -6,7 +6,7 @@
   const MATH = window.MS_MATH;
   const PLAYER_COLORS = ['#ff7a7a', '#3fd4cf', '#ffc247', '#b197fc'];
   const CARDS = 16;
-  const PENALTY_MS = 5000;
+  const PENALTY_SEC = { l1: 5, l2: 10, l3: 15, l4: 30, l5: 60 };   // seconds added per wrong tap, by level
   const STORE_KEY = 'math-sprint-settings-v1';
 
   /* ---------- settings ---------- */
@@ -50,6 +50,8 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const levelById = (id) => MATH.LEVELS.find((l) => l.id === id);
   const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+  const penaltySec = (id) => PENALTY_SEC[id || settings.level] || 5;
+  const penaltyWords = (id) => { const s = penaltySec(id); return s >= 60 ? plural(s / 60, 'minute') : plural(s, 'second'); };
 
   /* 83450 ms -> "1:23.4" (or "1:23.45" with two decimals) */
   function fmt(ms, decimals) {
@@ -69,6 +71,7 @@
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
+          try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ } // iPhone/iPad: play sound even with the silent switch on
           this.ctx = new AC();
         }
         if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -206,7 +209,9 @@
       ? top.map((e, i) => '<li><span class="tpos">' + (i + 1) + '</span><span class="tname">' + esc(e.n) + '</span>' +
         '<span class="ttime">' + fmt(e.t, 2) + '</span><span class="tmiss">' + (e.s ? plural(e.s, 'wrong tap') : 'no mistakes') + '</span></li>').join('')
       : '<li class="empty">No times yet on this level. Be the first!</li>';
-    $('#level-hint').textContent = 'Example cards: ' + l.example + '.' + (best ? ' Best time on this level: ' + fmt(best, 2) + '.' : '');
+    $('#level-example').textContent = 'Example cards: ' + l.example + '.';
+    $('#level-penalty').textContent = 'Penalty for each miss: ' + penaltyWords(l.id);
+    $('#level-best').textContent = best ? 'Best time on this level: ' + fmt(best, 2) + '.' : '';
     elSummary.innerHTML = '<b>' + plural(settings.players, 'player') + '</b> · <b>' + l.name + '</b> (' + l.label + ') · ' + (same ? 'same cards for everyone' : multi ? 'new cards each turn' : '16 cards');
   }
 
@@ -242,7 +247,7 @@
     reset() { this.banked = 0; this.running = false; },
     start() { this.startedAt = performance.now(); this.running = true; },
     stop() { if (this.running) { this.banked += performance.now() - this.startedAt; this.running = false; } },
-    elapsed() { return this.banked + (this.running ? performance.now() - this.startedAt : 0) + misses * PENALTY_MS; }
+    elapsed() { return this.banked + (this.running ? performance.now() - this.startedAt : 0) + misses * penaltySec() * 1000; }
   };
   let timeEl = null;
   function drawTime() { if (timeEl) timeEl.textContent = fmt(clock.elapsed()); }
@@ -301,7 +306,7 @@
     openModal(
       '<span class="avatar big" style="--pc:' + p.color + '">' + esc(p.initial) + '</span>' +
       '<h2 id="modal-title">' + (solo ? 'Ready, ' + esc(p.name) + '?' : esc(p.name) + ', you’re up') + '</h2>' +
-      '<p class="sub">When you press Go, all 16 cards turn over and the clock starts. Tap the card whose answer is 1, then 2, and so on up to 16. A wrong tap adds 5 seconds.</p>' + extra,
+      '<p class="sub">When you press Go, all 16 cards turn over and the clock starts. Tap the card whose answer is 1, then 2, and so on up to 16. A wrong tap adds ' + penaltyWords() + '.</p>' + extra,
       [{ label: 'Go!', primary: true, run: countdown }]
     );
   }
@@ -439,7 +444,7 @@
     el.classList.remove('miss'); void el.offsetWidth; el.classList.add('miss');
     const tag = document.createElement('span');
     tag.className = 'penalty';
-    tag.textContent = '+5 sec';
+    tag.textContent = penaltySec() >= 60 ? '+' + penaltySec() / 60 + ' min' : '+' + penaltySec() + ' sec';
     el.appendChild(tag);
     setTimeout(() => tag.remove(), 1000);
     drawTime();
@@ -530,7 +535,7 @@
     let place = 0, prev = null;
     const rows = ranked.map((p, i) => {
       if (p.time !== prev) { place = i + 1; prev = p.time; }
-      const note = (p.misses ? plural(p.misses, 'wrong tap') + ' · +' + p.misses * 5 + ' seconds' : 'No mistakes') +
+      const note = (p.misses ? plural(p.misses, 'wrong tap') + ' · +' + p.misses * penaltySec() + ' seconds' : 'No mistakes') +
         (p.rank >= 0 ? ' · Top ten #' + (p.rank + 1) : '');
       return '<div class="rank' + (p.time === top ? ' win' : '') + '" style="--pc:' + p.color + '">' +
         '<span class="place">' + (solo ? '⏱' : ['🥇', '🥈', '🥉'][place - 1] || place) + '</span>' +
