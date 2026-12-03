@@ -306,7 +306,9 @@
     openModal(
       '<span class="avatar big" style="--pc:' + p.color + '">' + esc(p.initial) + '</span>' +
       '<h2 id="modal-title">' + (solo ? 'Ready, ' + esc(p.name) + '?' : esc(p.name) + ', you’re up') + '</h2>' +
-      '<p class="sub">When you press Go, all 16 cards turn over and the clock starts. Tap the card whose answer is 1, then 2, and so on up to 16. A wrong tap adds ' + penaltyWords() + '.</p>' + extra,
+      '<p class="sub">When you press Go, all 16 cards turn over and the clock starts.</p>' +
+      '<p class="sub">Tap the card whose answer is 1, then 2, and so on up to 16.</p>' +
+      '<p class="sub">A wrong tap adds ' + penaltyWords() + '.</p>' + extra,
       [{ label: 'Go!', primary: true, run: countdown }]
     );
   }
