@@ -10,7 +10,7 @@ A timed math card game for 1 to 4 players, played in any web browser with a mous
 2. Players take turns. When it is your turn, press **Go!** After a 3-2-1 countdown all 16 cards turn over and your clock starts.
 3. Each card shows an equation. The 16 answers are the numbers 1 to 16, one card each.
 4. Tap the card whose answer is 1, then the card whose answer is 2, and so on up to 16.
-5. A correct card flips back over. A wrong tap adds 5 seconds to your time.
+5. A correct card flips back over. A wrong tap adds a penalty to your time, based on the level (see below).
 6. When every player has had a turn, the shortest time wins.
 
 ## Cards for each player
@@ -22,13 +22,13 @@ With two or more players, the **Cards** setting chooses what each player sees:
 
 ## Math levels
 
-| Level | Equations | Example |
-|---|---|---|
-| Level 1 | Add and subtract, numbers up to 20 | `9 + 4` |
-| Level 2 | One add or subtract. Subtractions use bigger numbers | `63 − 48`, `72 − 56`, `9 + 7` |
-| Level 3 | Multiply and divide | `3 × 4`, `56 ÷ 8` |
-| Level 4 | Two steps, including brackets | `2 × 5 + 4`, `(9 + 6) ÷ 3` |
-| Level 5 | Three or four steps, always with division | `(36 − 5 × 3) ÷ 3` |
+| Level | Equations | Example | Penalty per wrong tap |
+|---|---|---|---|
+| Level 1 | Add and subtract, numbers up to 20 | `9 + 4` | 5 seconds |
+| Level 2 | One add or subtract. Subtractions use bigger numbers | `63 − 48`, `72 − 56`, `9 + 7` | 10 seconds |
+| Level 3 | Multiply and divide | `3 × 4`, `56 ÷ 8` | 15 seconds |
+| Level 4 | Two steps, including brackets | `2 × 5 + 4`, `(9 + 6) ÷ 3` | 30 seconds |
+| Level 5 | Three or four steps, always with division | `(36 − 5 × 3) ÷ 3` | 1 minute |
 
 Equations follow the usual order of operations: brackets first, then × and ÷, then + and −.
 
