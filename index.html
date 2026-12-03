@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Math Sprint">
   <!-- When any file below changes, change the ?v= tag on all three so browsers fetch the new copies. -->
-  <link rel="stylesheet" href="styles.css?v=2026-11-14f">
+  <link rel="stylesheet" href="styles.css?v=2026-12-02c">
 </head>
 <body>
   <div class="backdrop" aria-hidden="true"></div>
@@ -25,7 +25,7 @@
           <span class="logo-card lc2">1+2</span>
         </div>
         <h1>Math Sprint</h1>
-        <p>Sixteen equations with the answers 1 to 16. Tap them in order as fast as you can. A wrong tap adds 5 seconds. The fastest time wins.</p>
+        <p>Sixteen equations with the answers 1 to 16. Tap them in order as fast as you can. A wrong tap adds a penalty that grows with the level: 5 seconds on Level 1, up to 1 minute on Level 5. The fastest time wins.</p>
       </header>
 
       <section class="panel" aria-labelledby="h-players">
@@ -50,7 +50,10 @@
           <h2 id="h-level">Math level</h2>
         </div>
         <div class="levels" id="levels" role="radiogroup" aria-label="Math level"></div>
-        <p class="hint" id="level-hint"></p>
+        <div class="level-info">
+          <div class="level-line"><span id="level-example"></span><span class="level-pen" id="level-penalty"></span></div>
+          <div id="level-best"></div>
+        </div>
       </section>
 
       <section class="panel" aria-labelledby="top-title">
@@ -100,7 +103,7 @@
   </div>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
-  <script src="math.js?v=2026-11-14f"></script>
-  <script src="game.js?v=2026-11-14f"></script>
+  <script src="math.js?v=2026-12-02c"></script>
+  <script src="game.js?v=2026-12-02c"></script>
 </body>
 </html>
